@@ -527,6 +527,33 @@ button.mkb[data-m="re"][aria-pressed="true"]{background:var(--seal-soft);border-
 .dpaper .dl{padding-left:1.5em;text-indent:-1.5em}
 .dpaper .dl i{font-style:normal;display:inline-block;width:1.5em;text-indent:0}
 .dpaper .dl.l1{padding-left:3em}.dpaper .dl.l2{padding-left:4.5em}
+
+/* 용어 사전(분석 21) — 검색 막대는 찾아보기 절 안에서 따라 내려온다 */
+.lx-bar{position:sticky;top:calc(var(--bar-h) + .4rem);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;background:var(--sheet);padding:.6rem 0;margin:0 0 .4rem;border-bottom:1px solid var(--rule-soft)}
+.lx-q{flex:1 1 16rem;display:block}
+.lx-q input{width:100%;font:inherit;font-size:1rem;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:var(--radius-md);padding:.55rem .9rem}
+.lx-q input:focus{border-color:var(--blue)}
+.lx-n{margin:0;font-size:.88rem;color:var(--faint);white-space:nowrap}
+.lx-tool{display:grid;gap:.6rem;margin:.6rem 0 1.4rem}
+.lx-row{display:flex;gap:.4rem .9rem;align-items:baseline}
+.lx-lbl{flex:0 0 3.4rem;font-size:.84rem;font-weight:700;color:var(--sub)}
+.lx-idx{display:flex;flex-wrap:wrap;gap:.2rem}
+.lx-idx a{display:inline-block;min-width:2rem;text-align:center;padding:.15rem .35rem;border-radius:var(--radius-sm);text-decoration:none;font-weight:700;color:var(--blue)}
+.lx-idx a:hover{background:var(--hover)}
+.lx-idx a.off{color:var(--faint);opacity:.45;pointer-events:none}
+.lx-h{font-size:1.1rem;margin:1.6rem 0 0;padding:.2rem 0;color:var(--blue);border-bottom:1.5px solid var(--rule);scroll-margin-top:calc(var(--bar-h) + 5rem)}
+dl.gloss.lx{margin-top:0}
+.lx-tags{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.35rem}
+.lt{display:inline-block;font-size:.74rem;font-weight:700;padding:1px 8px;line-height:1.55;border-radius:var(--radius-pill);white-space:nowrap;background:var(--none-soft);color:var(--none)}
+.lt.bk{background:var(--blue-soft);color:var(--blue)} .lt.deep{background:var(--teal-soft);color:var(--teal)} .lt.study{background:var(--amber-soft);color:var(--amber)} .lt.exam{background:var(--seal-soft);color:var(--seal)} .lt.draft{background:var(--new-soft);color:var(--new)}
+.lx-ref{font-size:.84rem;color:var(--faint)}
+details.lx-more{margin:.5rem 0 0;font-size:.92rem}
+details.lx-more summary{cursor:pointer;color:var(--sub);font-size:.86rem;font-weight:700}
+details.lx-more ul{margin:.4rem 0 0;padding-left:1.1rem}
+details.lx-more li{margin:.35rem 0}
+.lx-bar[hidden],.lx-tool[hidden],.lx-e[hidden],.lx-g[hidden]{display:none}
+@media (max-width:620px){.lx-row{flex-direction:column;gap:.3rem}.lx-lbl{flex:none}}
+@media print{.lx-bar,.lx-tool{display:none}}
 </style>
 <style>
 /* 사이트 공통 틀 — 상단 메뉴바 · 사이드 목차(작은 화면은 서랍) · 뒤로 가기 · 맨 위로 · 제작 정보(콜로폰) · 연습 채점.
@@ -800,7 +827,7 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
   body{background:#FFFFFF;color:#000000}
 }
 </style>
-<script type="application/json" id="site-data">{"site":{"name":"교육전문직 2027 스터디 노트","version":"v1.3.0","author":"kimjs","year":2026,"purpose":"제작자 본인의 개인 학습 점검용","license":"제작자가 따로 허락한 경우가 아니면 다른 사람의 열람·복제·배포·외부 공개·상업적 이용을 금지합니다","notOfficial":"경기도교육청의 공식 자료가 아니며, 인용한 정책 원문의 권리는 각 발행 기관에 있습니다.","sections":[{"id":"start","name":"처음 보기","note":"흐름을 잡는 통합 분석과 모든 분석의 기준인 기본서","no":["00","01"]},{"id":"deep","name":"기본서 심화","note":"백서 5대 약속을 약속마다 한 편씩 깊게 읽기 · 약속 순, 끝에 2027 경기교육 기본계획(안)","file":"_기본서심화_약속(\\d+)_","after":["17"]},{"id":"weeks","name":"주차별 분석","note":"매주 받은 자료를 백서와 맞대어 읽은 기록 · 시간 순","file":"_스터디_(\\d{4})-(\\d{2})_(\\d)주"},{"id":"prep","name":"전형·연습","note":"2027 전형기준, 쪽지시험·면접 연습, 정책기획 초안","rest":true},{"id":"bind","name":"제본·인쇄","note":"배부 원본 인쇄본의 차례와 주차 학습 일정","no":["19"]}]},"mode":"web","current":"legal","title":"이용 안내·법적 고지","date":"2026. 11. 1.","note":"","home":"index.html","pages":[{"no":"00","title":"교육전문직 스터디 통합 분석","url":"00.html","sec":"start"},{"no":"01","title":"민선6기 인수위 백서 분석","url":"01.html","sec":"start"},{"no":"04","title":"기본서 심화 · 약속 1","url":"04.html","sec":"deep"},{"no":"12","title":"기본서 심화 · 약속 2","url":"12.html","sec":"deep"},{"no":"13","title":"기본서 심화 · 약속 3","url":"13.html","sec":"deep"},{"no":"14","title":"기본서 심화 · 약속 4","url":"14.html","sec":"deep"},{"no":"15","title":"기본서 심화 · 약속 5","url":"15.html","sec":"deep"},{"no":"17","title":"2027 경기교육 기본계획(안)","url":"17.html","sec":"deep"},{"no":"05","title":"교육전문직 스터디 10월 1주","url":"05.html","sec":"weeks"},{"no":"06","title":"교육전문직 스터디 10월 2주","url":"06.html","sec":"weeks"},{"no":"02","title":"교육전문직 스터디 10월 3주","url":"02.html","sec":"weeks"},{"no":"03","title":"교육전문직 스터디 10월 4주","url":"03.html","sec":"weeks"},{"no":"07","title":"교육전문직 스터디 11월 1주","url":"07.html","sec":"weeks"},{"no":"11","title":"교육전문직 스터디 11월 3주","url":"11.html","sec":"weeks"},{"no":"16","title":"교육전문직 스터디 11월 4주","url":"16.html","sec":"weeks"},{"no":"08","title":"2027 교육전문직 전형기준 개정","url":"08.html","sec":"prep"},{"no":"09","title":"쪽지시험·면접·과제 연습","url":"09.html","sec":"prep"},{"no":"10","title":"정책기획 2 초안 작업실","url":"10.html","sec":"prep"},{"no":"18","title":"서론 소재 모음","url":"18.html","sec":"prep"},{"no":"19","title":"제본 자료 — 배부 원본 인쇄본·주차 학습 일정","url":"19.html","sec":"bind"}],"legal":{"url":"legal.html"},"sources":{"url":"src.html"},"index":"index.html"}</script>
+<script type="application/json" id="site-data">{"site":{"name":"교육전문직 2027 스터디 노트","version":"v1.3.0","author":"kimjs","year":2026,"purpose":"제작자 본인의 개인 학습 점검용","license":"제작자가 따로 허락한 경우가 아니면 다른 사람의 열람·복제·배포·외부 공개·상업적 이용을 금지합니다","notOfficial":"경기도교육청의 공식 자료가 아니며, 인용한 정책 원문의 권리는 각 발행 기관에 있습니다.","sections":[{"id":"start","name":"처음 보기","note":"흐름을 잡는 통합 분석과 모든 분석의 기준인 기본서","no":["00","01"]},{"id":"gloss","name":"용어 사전","note":"백서·기본서 심화·스터디 자료의 용어를 한곳에서 찾기 · 출처 갈래·약속별로 좁히고 초성으로도 검색","no":["21"]},{"id":"deep","name":"기본서 심화","note":"백서 5대 약속을 약속마다 한 편씩 깊게 읽기 · 약속 순, 끝에 2027 경기교육 기본계획(안)","file":"_기본서심화_약속(\\d+)_","after":["17"]},{"id":"weeks","name":"주차별 분석","note":"매주 받은 자료를 백서와 맞대어 읽은 기록 · 시간 순","file":"_스터디_(\\d{4})-(\\d{2})_(\\d)주"},{"id":"prep","name":"전형·연습","note":"2027 전형기준, 쪽지시험·면접 연습, 정책기획 초안","rest":true},{"id":"bind","name":"제본·인쇄","note":"배부 원본 인쇄본의 차례와 주차 학습 일정","no":["19"]}]},"mode":"web","current":"legal","title":"이용 안내·법적 고지","date":"2026. 11. 1.","note":"","home":"index.html","pages":[{"no":"00","title":"교육전문직 스터디 통합 분석","url":"00.html","sec":"start"},{"no":"01","title":"민선6기 인수위 백서 분석","url":"01.html","sec":"start"},{"no":"21","title":"교육전문직 스터디 용어 사전","url":"21.html","sec":"gloss"},{"no":"04","title":"기본서 심화 · 약속 1","url":"04.html","sec":"deep"},{"no":"12","title":"기본서 심화 · 약속 2","url":"12.html","sec":"deep"},{"no":"13","title":"기본서 심화 · 약속 3","url":"13.html","sec":"deep"},{"no":"14","title":"기본서 심화 · 약속 4","url":"14.html","sec":"deep"},{"no":"15","title":"기본서 심화 · 약속 5","url":"15.html","sec":"deep"},{"no":"17","title":"2027 경기교육 기본계획(안)","url":"17.html","sec":"deep"},{"no":"05","title":"교육전문직 스터디 10월 1주","url":"05.html","sec":"weeks"},{"no":"06","title":"교육전문직 스터디 10월 2주","url":"06.html","sec":"weeks"},{"no":"02","title":"교육전문직 스터디 10월 3주","url":"02.html","sec":"weeks"},{"no":"03","title":"교육전문직 스터디 10월 4주","url":"03.html","sec":"weeks"},{"no":"07","title":"교육전문직 스터디 11월 1주","url":"07.html","sec":"weeks"},{"no":"11","title":"교육전문직 스터디 11월 3주","url":"11.html","sec":"weeks"},{"no":"16","title":"교육전문직 스터디 11월 4주","url":"16.html","sec":"weeks"},{"no":"08","title":"2027 교육전문직 전형기준 개정","url":"08.html","sec":"prep"},{"no":"09","title":"쪽지시험·면접·과제 연습","url":"09.html","sec":"prep"},{"no":"10","title":"정책기획 2 초안 작업실","url":"10.html","sec":"prep"},{"no":"18","title":"서론 소재 모음","url":"18.html","sec":"prep"},{"no":"19","title":"제본 자료 — 배부 원본 인쇄본·주차 학습 일정","url":"19.html","sec":"bind"}],"legal":{"url":"legal.html"},"sources":{"url":"src.html"},"index":"index.html"}</script>
 <script>
 /* 교육전문직 2027 스터디 노트 공통 틀 (assemble.py 가 모든 분석물 앞부분에 넣는다)
    - 상단 메뉴바: 사이트·페이지·지금 읽는 장, 뒤로, 이전·다음 페이지, 페이지 목록
