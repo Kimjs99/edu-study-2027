@@ -173,10 +173,6 @@
    "mac": "00252e5de198781c95070b67bfdc6499d7014acbd9a3ff2d0ecc2779860d8013",
    "bytes": 67868
   },
-  "53": {
-   "mac": "8b199f5f967cae00d8d133385256eaa6d9e94a712421fef08668cd98ed06ecdd",
-   "bytes": 91862
-  },
   "54": {
    "mac": "f9ad0690add2abf4e36369b2c16612aa0ea7ac011cc790c87e0d48cbe51d624f",
    "bytes": 1285671
@@ -198,8 +194,8 @@
    "bytes": 935697
   },
   "59": {
-   "mac": "4769d3f027c09f0115aed87f930630aa0528c368bb9335c622665d97dcd06230",
-   "bytes": 91014
+   "mac": "a6480d3ced4cfebbe9db7ad6e86d99ca1d2a83964862e8d2880f5c974afd50a6",
+   "bytes": 669778
   },
   "60": {
    "mac": "c30d112dfbf54e3b648ddbc3285e2578999d5a49dbc6e358961d29447eca8d9a",
@@ -212,10 +208,6 @@
   "62": {
    "mac": "1292c36d422f3f5d78aa62ccd81d63e8f835d3e5297f0bd2baa67a3a3dfcff41",
    "bytes": 47545
-  },
-  "63": {
-   "mac": "3a206110e33f1d3788b2a7b2b602a10e73fab85c3ed3ea4fda9518e1598c87c6",
-   "bytes": 83267
   },
   "64": {
    "mac": "a1e9b5547cb7e15906b3ecedb191f5c82dda0bbab6dcc37ff07a2777c93fe105",
