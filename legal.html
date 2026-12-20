@@ -669,6 +669,7 @@ input.bl:focus{outline:2px solid var(--focus);outline-offset:1px;background:var(
 input.bl.ok{border-bottom-color:var(--ok);background:var(--ok-soft)}
 input.bl.no{border-bottom-color:var(--seal);background:var(--seal-soft)}
 .fix{display:inline-block;font-size:.8rem;font-weight:700;color:var(--seal);margin:0 6px 0 0;line-height:1.5}
+.fix.near{color:var(--ok);font-weight:500}
 .pr textarea,.mock textarea{font:inherit;font-size:.96rem;line-height:1.7;width:100%;min-height:5.4em;padding:8px 11px;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--field);color:var(--ink);resize:vertical;display:block}
 .pr textarea:focus,.mock textarea:focus{outline:2px solid var(--focus);outline-offset:1px}
 .pr-bar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:9px}
@@ -896,6 +897,9 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
   };
 
   /* ───────── 채점 엔진 ───────── */
+  /* @grader 시작 — 순수 함수만 둔다(study-practice/scripts/check_keys.mjs 가 이 구간을 그대로 읽어 쓴다)
+     원칙(사용자 지정 2026-12-20): 정책 이름·고유 명사가 아니면 비슷한 뜻의 말도 맞음. 수치는 어림값도 맞음, 묻지 않은 수치·번호는 없어도 만점.
+     키 앞의 '='(예 "=교권보호국")는 원문 그대로 써야 하는 이름·번호라는 표시다. */
   const PUNCT = /[\s·・‧∙.,，、:;!?'"‘’“”「」『』()（）[\]{}<>〈〉《》~～\-–—_/\\|=+*×→←…%]/g;
   const norm = s => String(s == null ? "" : s).normalize("NFC").toLowerCase().replace(PUNCT, "");
   const JOSA = /(으로|에서|의|은|는|이|가|을|를|에|와|과|로|도)$/;
@@ -916,6 +920,92 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
     }
     return diff + (a.length - i) + (b.length - j) <= 1;
   }
+  // 바꿔 써도 되는 일반 낱말(줄마다 한 묶음, 맨 앞 말로 모은다). 정책 이름·고유 명사와 뜻이 갈리는 법령 말(제한·금지 등)은 넣지 않는다
+  const SAME = [
+    "업무 일하는 일처리", "구조 체계 시스템 체제", "방식 방법 방안", "강화 확대 확충 증진 제고 향상 신장",
+    "구축 조성 마련 수립", "지원 뒷받침 도움 조력", "협력 협업 연계 협조", "혁신 개선 쇄신", "경감 감축 완화 축소 감소",
+    "해소 해결", "공동 함께 같이", "기반 토대 바탕", "실현 구현 달성", "점검 확인 모니터링", "대응 대처", "요건 조건 기준",
+    "육성 양성", "격차 차이 불균형", "부족 미흡 결핍", "어려움 장애요인 걸림돌 애로 난점 문제점", "성과 결과 효과", "절차 과정",
+    "운영 실시 시행", "신설 설치", "통합 일원화", "참여 동참", "학교장 학교의장", "교원 교사 선생님", "학부모 보호자",
+    "지자체 지방자치단체", "설레 설렘", "맞춤 개별화", "의견 견해", "중요 핵심"
+  ].map(l => l.split(" "));
+  const SAME_RE = new RegExp(SAME.flatMap(g => g.slice(1)).sort((a, b) => b.length - a.length).join("|"), "g");
+  const SAME_TO = Object.fromEntries(SAME.flatMap(g => g.slice(1).map(w => [w, g[0]])));
+  const canon = n => n.replace(SAME_RE, w => SAME_TO[w]);
+  const TAIL = /(받으며|받고|받는|하십시오|하겠습니다|합니다|하도록|하는|하며|하고|하게|하기|한다|되는|되고|적으로|적인|적|할|한|함|된|고|성)$/;
+  const stem = n => { const t = n.replace(TAIL, ""); return t.length >= 2 ? t : n; };
+  const isStrict = alt => /^\s*=/.test(alt);
+  // 수치: '24조 7,772억'·'49만 9천'은 한 수로 읽고, 과제 번호(3-5-1)·조문(제10조)·날짜(9월 18일)는 수로 보지 않는다
+  const UNIT = { "조": 1e12, "억": 1e8, "만": 1e4, "천": 1e3, "백": 100 };
+  function nums(s) {
+    const t = String(s).normalize("NFC").replace(/\d+(\s*[-–—:+]\s*\d+)+/g, " ").replace(/제\s*\d+\s*(조|항|호|회|장)/g, " ").replace(/\d+\s*(월|일)(?!\S*당)/g, " ");
+    const out = [];
+    let end = -9, low = 0;
+    for (const m of t.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(조|억|만|천|백)?/g)) {
+      const v = parseFloat(m[1].replace(/,/g, "")), k = UNIT[m[2]] || 1;
+      if (out.length && low > k && /^\s*$/.test(t.slice(end, m.index))) { out[out.length - 1].v += v * k; low = k; }
+      else { out.push({ v: v * k, unit: !!m[2] }); low = k; }
+      end = m.index + m[0].length;
+    }
+    return out;
+  }
+  const NUMERIC = /^\s*=?\s*약?\s*\d[\d,.]*\s*(?:(?:조|억|만|천|백)\s*(?:\d[\d,.]*\s*(?:조|억|만|천|백)?\s*)*)?여?\s*(원|명|개|가지|교|%|퍼센트|시간|년|회|배|점|위|곳|권|분|km|킬로미터|과목|건|인|배수)?\s*$/i;
+  const unitOf = s => { const m = String(s).match(NUMERIC); return m && m[1] ? m[1].replace(/^(가지|건|곳)$/, "개").replace("퍼센트", "%").replace("킬로미터", "km").toLowerCase() : ""; };
+  function unitOk(v, key) { // 키에 단위가 적혀 있으면 다른 단위(2년 ↔ 2km)는 틀리다
+    const us = key.split("|").map(unitOf).filter(Boolean), u = unitOf(v);
+    return !u || !us.length || us.includes(u);
+  }
+  const isDate = g => /\d\s*월/.test(g);
+  const sig = x => String(x).replace(/e.*$/, "").replace(".", "").replace(/^0+/, "").replace(/0+$/, "").length;
+  function near(k, v) { // 1 같은 값 · 2 어림값(반올림·버림) · 0 다른 값
+    if (Math.abs(k - v) <= 1e-9 * Math.max(1, Math.abs(k))) return 1;
+    if (k < 2 || v <= 0) return 0;
+    if (k % 1 && v % 1 === 0 && (v === Math.round(k) || (v === Math.floor(k) && (k - v) / k <= 0.02))) return 2;
+    const d = sig(v);
+    if (d < 2 || d >= sig(k)) return 0;
+    const p = Math.pow(10, Math.floor(Math.log10(k)) + 1 - d);
+    return [Math.round(k / p) * p, Math.floor(k / p) * p].some(r => Math.abs(r - v) <= 1e-6 * k) ? 2 : 0;
+  }
+  function numGrade(alt, text) {
+    const k = nums(alt)[0];
+    if (!k) return 0;
+    let best = 0;
+    nums(text).forEach(x => {
+      // 문제에 '(  )만 원'처럼 단위가 나와 있으면 49.9 와 49만 9천은 같은 값이다
+      const f = x.unit === k.unit ? [1] : [1, 1e4, 1e8];
+      f.forEach(m => { const r = k.unit ? near(k.v, x.v * m) : near(k.v, x.v / m); if (r && (!best || r < best)) best = r; });
+    });
+    return best;
+  }
+  function softHit(alt, v) { // 같은 뜻의 말로 바꾸고 어미를 떼어 견준다
+    const k = canon(norm(alt)), u = canon(norm(v));
+    if (!k || !u) return false;
+    if (u === k || stem(u) === stem(k) || (k.length >= 3 && u.includes(k))) return true;
+    const ts = toks(alt).map(t => stem(canon(norm(t)))).filter(Boolean);
+    if (ts.length < 2) return false;
+    if (ts.length <= 3 && u.length > k.length + 1) return false; // 짧은 답은 '학교 자치'에 '혁신자치학교'처럼 낱말만 겹친 다른 이름을 막는다
+    const r = ts.filter(t => u.includes(t)).length / ts.length;
+    return r >= (ts.length <= 3 ? 1 : ts.length <= 5 ? 0.75 : 0.6);
+  }
+  function blankExact(v, key) {
+    const u = norm(v);
+    return !!u && key.split("|").some(alt => {
+      const n = norm(alt);
+      if (!n) return false;
+      if (u === n) return true;
+      if (!isStrict(alt) && NUMERIC.test(alt)) return NUMERIC.test(v) && unitOk(v, key) && numGrade(alt, v) === 1;
+      return (n.length >= 3 && !/^\d+$/.test(n) && u.includes(n)) || (n.length >= 4 && !/^\d+$/.test(n) && lev1(u, n)
+        && !(isStrict(alt) && u.slice(-1) !== n.slice(-1))); // 이름은 끝 글자가 다르면 다른 기구다(교권보호국 ↔ 교권보호단)
+    });
+  }
+  // 빈칸 한 칸: 0 틀림 · 1 원문과 같음 · 2 비슷한 말·어림값이라 맞음. others = 같은 문항의 다른 칸 정답(그 칸의 답을 여기에 쓴 것은 봐주지 않는다)
+  function blankGrade(v, key, others) {
+    if (!norm(v)) return 0;
+    if (blankExact(v, key)) return 1;
+    if ((others || []).some(o => o !== key && blankExact(v, o))) return 0;
+    return key.split("|").some(alt => !isStrict(alt) && (NUMERIC.test(alt) ? NUMERIC.test(v) && unitOk(v, key) && numGrade(alt, v) : softHit(alt, v))) ? 2 : 0;
+  }
+  const blankHit = (v, key, others) => blankGrade(v, key, others) > 0;
   function altHit(alt, u) {
     const n = norm(alt);
     if (!n) return 0;
@@ -924,17 +1014,42 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
     if (ts.length < 2) return 0;
     return ts.filter(t => u.includes(norm(t))).length / ts.length;
   }
-  const groupHit = (g, u) => g.split("|").some(a => altHit(a, u) >= 0.6);
-  function blankHit(v, key) {
-    const u = norm(v);
-    if (!u) return false;
-    return key.split("|").some(alt => {
-      const n = norm(alt);
-      if (!n) return false;
-      return u === n || (n.length >= 3 && u.includes(n)) || (n.length >= 4 && lev1(u, n));
+  function groupHit(g, u, text) { // u = norm(text)
+    const raw = text == null ? u : text, cu = canon(u);
+    return g.split("|").some(a => {
+      if (!isStrict(a) && NUMERIC.test(a) && !isDate(g)) return numGrade(a, raw) > 0 || (norm(a).length >= 3 && u.includes(norm(a)));
+      if (altHit(a, u) >= 0.6) return true;
+      if (isStrict(a)) return false;
+      const s = stem(canon(norm(a)));
+      if (s.length >= 2 && !/^\d+$/.test(s) && cu.includes(s)) return true;
+      const ts = toks(a).map(t => stem(canon(norm(t)))).filter(Boolean);
+      return ts.length >= 2 && ts.filter(t => cu.includes(t)).length / ts.length >= 0.6;
     });
   }
-  const first = g => g.split("|")[0].trim();
+  // 수치·번호뿐인 묶음(3-5-1, 제10조, 6년)은 문제가 수치·번호를 묻지 않으면 '참고' — 없어도 만점이고, 쓰면 맞힌 것으로 센다
+  const isNumGroup = g => g.split("|").every(a => /\d/.test(a) && !isStrict(a) && (NUMERIC.test(a) || /^[\s\d.,~\-–—제조항호월일년]+$/.test(a)));
+  const asksNum = q => /[·•]\s*수치|\(\s*\)\s*(%|명|개|교|억|만|원|년)|몇\s|얼마|(수치|번호|시기|기간|조항|비율|배점|금액|규모|운영 수|정원)[^.?]{0,40}(함께|쓰라|쓰시오|붙이라|[은는]\s*\?)/.test(q || "");
+  // 핵심어 채점 하나로 모음. o: {need, q(문제 글), num("must"|"free" — 문항에 data-num 으로 직접 정할 때)}
+  function keyGrade(keys, text, o) {
+    o = o || {};
+    const u = norm(text);
+    const hits = keys.map(g => groupHit(g, u, text));
+    const free = o.num === "must" || (o.num !== "free" && asksNum(o.q)) ? keys.map(() => false) : keys.map(isNumGroup);
+    const must = free.filter(x => !x).length;
+    const need = Math.min(o.need || keys.length, must || keys.length) || 1;
+    const n = hits.filter(Boolean).length;
+    if (!must) free.fill(false);
+    return { hits, free, need, n, score: keys.length ? Math.min(1, n / need) : 0 };
+  }
+  /* @grader 끝 */
+  const first = g => g.split("|")[0].replace(/^\s*=/, "").trim();
+  // 비슷한 말로 맞힌 칸에는 원문 표기를 함께 보여 준다(시험에서는 원문 표기가 가장 안전하다)
+  function markBlank(inp, r, key) {
+    inp.classList.toggle("ok", r > 0);
+    inp.classList.toggle("no", !r);
+    if (r !== 1) inp.insertAdjacentElement("afterend", el("span", { class: r ? "fix near" : "fix", text: (r ? "≈ " : "→ ") + first(key) }));
+  }
+  const chips = (keys, r) => keys.map((g, i) => el("span", { class: r.hits[i] ? "hit" : "miss", text: (r.hits[i] ? "✓ " : "· ") + first(g) + (r.free[i] && !r.hits[i] ? " (참고)" : "") }));
   const pct = x => Math.round(x * 100);
   function verdict(x) {
     if (x >= 0.8) return ["ok", "충분"];
@@ -1031,24 +1146,18 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
       let r;
       if (o.mode === "blank") {
         $$(".fix", pr).forEach(f => f.remove());
-        const hits = keys.map((k, i) => blankHit(inputs[i].value, k));
-        inputs.forEach((inp, i) => {
-          inp.classList.toggle("ok", hits[i]);
-          inp.classList.toggle("no", !hits[i]);
-          if (!hits[i]) inp.insertAdjacentElement("afterend", el("span", { class: "fix", text: "→ " + first(keys[i]) }));
-        });
+        const hits = keys.map((k, i) => blankGrade(inputs[i].value, k, keys));
+        inputs.forEach((inp, i) => markBlank(inp, hits[i], keys[i]));
         const n = hits.filter(Boolean).length;
         r = { score: keys.length ? n / keys.length : 0, hit: n, total: keys.length };
         const v = verdict(r.score);
         res.appendChild(el("p", { class: "pr-score" }, [el("span", { class: "big", text: `${n} / ${keys.length}` }), `빈칸 · ${pct(r.score)}%`, el("span", { class: `verdict ${v[0]}`, text: n === keys.length ? "정답" : v[1] })]));
-        res.appendChild(el("p", { class: "pr-note", text: "띄어쓰기·문장부호는 무시하고, 네 글자 이상 낱말은 한 글자 오타까지 맞힌 것으로 본다." }));
+        res.appendChild(el("p", { class: "pr-note", text: "띄어쓰기·문장부호·한 글자 오타는 봐주고, 비슷한 뜻의 말과 어림값도 맞힌 것으로 본다(≈ 뒤는 원문 표기). 정책 이름·고유 명사는 원문대로 쓴다." }));
       } else {
         const text = ta.value;
-        const u = norm(text);
-        const hits = keys.map(g => groupHit(g, u));
-        const need = Math.min(o.need || keys.length, keys.length) || 1;
-        const n = hits.filter(Boolean).length;
-        r = { score: keys.length ? Math.min(1, n / need) : 0, hit: n, total: keys.length, need };
+        const k = keyGrade(keys, text, { need: o.need, q: ($("summary", d) || d).textContent, num: d.dataset.num });
+        const n = k.n, need = k.need;
+        r = { score: k.score, hit: n, total: keys.length, need };
         const v = verdict(r.score);
         if (keys.length) {
           res.appendChild(el("p", { class: "pr-score" }, [
@@ -1056,12 +1165,12 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
             need < keys.length ? `핵심어 ${keys.length}개 중 ${n}개 (${need}개면 만점)` : `핵심어 ${keys.length}개 중 ${n}개`,
             el("span", { class: `verdict ${v[0]}`, text: v[1] })
           ]));
-          res.appendChild(el("div", { class: "kchips" }, keys.map((g, i) => el("span", { class: hits[i] ? "hit" : "miss", text: (hits[i] ? "✓ " : "· ") + first(g) }))));
+          res.appendChild(el("div", { class: "kchips" }, chips(keys, k)));
         } else {
           res.appendChild(el("p", { class: "pr-note", text: "이 문항은 핵심어를 정하지 않았다. 답과 비교해 스스로 판정한다." }));
         }
         if (o.write) res.appendChild(el("p", { class: "pr-shape" }, shape(text).map(([t, y]) => el("i", { class: y ? "y" : "", text: (y ? "✓ " : "✗ ") + t })).concat([el("i", { text: `${text.replace(/\s/g, "").length}자` })])));
-        res.appendChild(el("p", { class: "pr-note", text: "자동 채점은 핵심어가 들어 있는지만 센다(참고용). 답과 근거를 읽고 최종 판정한다." }));
+        res.appendChild(el("p", { class: "pr-note", text: "자동 채점은 핵심어나 비슷한 뜻의 말이 들어 있는지만 센다(참고용). ‘참고’로 적힌 수치·번호는 없어도 된다. 답과 근거를 읽고 최종 판정한다." }));
       }
       res.hidden = false;
       ans.hidden = false;
@@ -1107,13 +1216,14 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
         });
         qs.push({ kind: "blank", li, inputs, each, pts: Math.round(each * inputs.length * 100) / 100 }); // 칸마다 같게 나눈 배점(예 29점 ÷ 7칸)의 부동소수 오차를 없앤다
       } else if (li.dataset.k) {
+        const qtext = li.textContent;
         const ta = el("textarea", { rows: 4, "aria-label": `${qi + 1}번 답`, placeholder: "답을 쓴다. 키워드 중심 두괄식.", oninput: () => { tick(); save(); } });
         const self = el("input", { type: "number", min: 0, max: pts, step: 1, "aria-label": `${qi + 1}번 내 점수`, oninput: () => { total(); save(); } });
         const info = el("span");
         const row = el("div", { class: "mw", hidden: true }, [info, el("label", null, ["내 점수 ", self, ` / ${pts}점`])]);
         li.appendChild(ta);
         li.appendChild(row);
-        qs.push({ kind: "write", li, ta, self, row, info, keys: li.dataset.k.split(";").map(s => s.trim()).filter(Boolean), need: +li.dataset.need || 0, pts });
+        qs.push({ kind: "write", li, qtext, ta, self, row, info, keys: li.dataset.k.split(";").map(s => s.trim()).filter(Boolean), need: +li.dataset.need || 0, pts });
       }
     });
     const max = qs.reduce((a, q) => a + q.pts, 0);
@@ -1160,22 +1270,20 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
         if (q.kind === "blank") {
           $$(".fix", q.li).forEach(f => f.remove());
           let n = 0;
+          const ks = q.inputs.map(i => i.dataset.a);
           q.inputs.forEach(inp => {
-            const ok = blankHit(inp.value, inp.dataset.a);
-            inp.classList.toggle("ok", ok); inp.classList.toggle("no", !ok);
-            if (ok) n++; else inp.insertAdjacentElement("afterend", el("span", { class: "fix", text: "→ " + first(inp.dataset.a) }));
+            const r = blankGrade(inp.value, inp.dataset.a, ks);
+            markBlank(inp, r, inp.dataset.a);
+            if (r) n++;
           });
           q.got = n * q.each;
           rows.push([qi + 1, q.pts, q.got, `빈칸 ${q.inputs.length}개 중 ${n}개`]);
         } else {
-          const u = norm(q.ta.value);
-          const hits = q.keys.map(g => groupHit(g, u));
-          const need = Math.min(q.need || q.keys.length, q.keys.length) || 1;
-          const n = hits.filter(Boolean).length;
-          const est = Math.round(q.pts * Math.min(1, n / need));
+          const k = keyGrade(q.keys, q.ta.value, { need: q.need, q: q.qtext, num: q.li.dataset.num });
+          const n = k.n, est = Math.round(q.pts * k.score);
           if (user || q.self.value === "") q.self.value = String(est);
           q.info.innerHTML = "";
-          q.info.appendChild(el("span", { class: "kchips" }, q.keys.map((g, i) => el("span", { class: hits[i] ? "hit" : "miss", text: (hits[i] ? "✓ " : "· ") + first(g) }))));
+          q.info.appendChild(el("span", { class: "kchips" }, chips(q.keys, k)));
           q.info.appendChild(doc.createTextNode(`핵심어 추정 ${est}점`));
           q.row.hidden = false;
           rows.push([qi + 1, q.pts, null, `핵심어 ${q.keys.length}개 중 ${n}개`, q]);
@@ -1192,7 +1300,7 @@ html.sv-lock .totop,html.sv-lock .pill{display:none!important}
         tb.appendChild(el("tr", null, [el("td", { text: `${no}번` }), el("td", { class: "r num", text: String(pts) }), td, el("td", { text: q ? memo + " · ‘내 점수’로 고칠 수 있다" : memo })]));
       });
       res.appendChild(el("div", { class: "scroll" }, [el("table", null, [el("thead", null, [el("tr", null, ["문항", "배점", "득점", "채점"].map((h, i) => el("th", { class: i === 1 || i === 2 ? "r" : null, text: h })))]), tb])]));
-      res.appendChild(el("p", { class: "pr-note", text: "빈칸은 자동 채점, 서술 문항은 핵심어로 추정한 점수를 넣었다. 정답과 채점 기준을 읽고 ‘내 점수’를 고치면 총점이 바뀐다." }));
+      res.appendChild(el("p", { class: "pr-note", text: "빈칸은 자동 채점(비슷한 뜻의 말·어림값도 맞음, ≈ 뒤는 원문 표기), 서술 문항은 핵심어로 추정한 점수를 넣었다. 정답과 채점 기준을 읽고 ‘내 점수’를 고치면 총점이 바뀐다." }));
       if (user) {
         st.hist = (store.get(key, {})[id] || st).hist || [];
         st.hist.unshift({ at: Date.now(), s: Math.round(sum), max, secs });
